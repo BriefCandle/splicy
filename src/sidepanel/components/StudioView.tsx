@@ -171,6 +171,8 @@ export function StudioView({
   const [onboardConnecting, setOnboardConnecting] = useState(false);
   const [onboardError, setOnboardError] = useState<string | null>(null);
   const [onboardTokenNote, setOnboardTokenNote] = useState<string | null>(null);
+  const [showOnboardTokenBox, setShowOnboardTokenBox] = useState(false);
+  const [onboardTokenInput, setOnboardTokenInput] = useState('');
 
   const [filterMode, setFilterMode] = useState<'all' | 'pinned'>('all');
   const [draggingOver, setDraggingOver] = useState(false);
@@ -685,19 +687,18 @@ export function StudioView({
     return false;
   };
 
-  const handleOnboardingPasteToken = async () => {
+  const handleSubmitOnboardingToken = (raw?: string) => {
+    const val = (raw ?? onboardTokenInput).trim();
     setOnboardError(null);
-    try {
-      const text = await navigator.clipboard.readText();
-      if (!text.trim()) {
-        setOnboardError('Clipboard is empty.');
-        return;
-      }
-      if (!applyOnboardingToken(text)) {
-        setOnboardError('Clipboard does not contain a valid Setup Token.');
-      }
-    } catch {
-      setOnboardError('Paste your Setup Token directly into the Endpoint URL field.');
+    if (!val) {
+      setOnboardError('Paste a JSON or Base64 Setup Token first.');
+      return;
+    }
+    if (applyOnboardingToken(val)) {
+      setOnboardTokenInput('');
+      setShowOnboardTokenBox(false);
+    } else {
+      setOnboardError('Not a valid JSON or Base64 Setup Token.');
     }
   };
 
@@ -719,46 +720,89 @@ export function StudioView({
     }
   };
 
-  // First-Launch Onboarding: "Put in API -> Ready to generate with pics" (zero overwhelm!)
+  // First-Launch Onboarding: calm, welcoming, zero clutter
   if (!anyGenerationConfigured && !onboardingSkipped) {
     return (
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto bg-[#faf9f7] px-4 py-6">
-        <div className="w-full max-w-[360px] rounded-[24px] border border-[#e8e4df] bg-white p-5 shadow-[0_12px_34px_rgba(33,22,36,0.08)]">
-          <div className="mb-4 flex flex-col items-center text-center">
+        <div className="w-full max-w-[360px] rounded-[26px] border border-[#eae6e0] bg-white p-6 shadow-[0_14px_38px_rgba(33,22,36,0.07)]">
+          <div className="mb-5 flex flex-col items-center text-center">
             <img
-              src="/icons/icon-48.png"
+              src="/icons/icon-128.png"
               alt="Splicy"
-              className="mb-2.5 h-11 w-11 object-contain"
+              className="mb-3 h-14 w-14 rounded-[16px] object-contain shadow-[0_10px_24px_rgba(109,74,255,0.24)]"
               draggable={false}
             />
-            <h1 className="text-[16px] font-bold tracking-tight text-[#222120]">
-              Connect your API
+            <h1 className="text-[19px] font-bold tracking-tight text-[#222120]">
+              Welcome to Splicy
             </h1>
-            <p className="mt-1 text-xs leading-relaxed text-[#6b6467]">
-              Paste your endpoint domain and API token to start turning web pics into AI video and
-              images.
+            <p className="mt-1 text-[13.5px] leading-snug text-[#6b6467]">
+              Add your API endpoint to start generating.
             </p>
           </div>
 
-          <form onSubmit={(e) => void handleOnboardingConnect(e)} className="flex flex-col gap-3">
-            <div className="flex flex-col gap-1">
+          <form onSubmit={(e) => void handleOnboardingConnect(e)} className="flex flex-col gap-3.5">
+            <div className="flex flex-col gap-1.5">
               <div className="flex items-center justify-between gap-2">
                 <label
                   htmlFor="splicy-onboard-url"
-                  className="text-[11px] font-semibold text-[#5c5558]"
+                  className="text-[13px] font-medium text-[#5c5558]"
                 >
                   Endpoint URL
                 </label>
                 <button
                   type="button"
-                  onClick={() => void handleOnboardingPasteToken()}
-                  className="inline-flex items-center gap-1 rounded-full bg-[#f4f1ff] px-2.5 py-0.5 text-[10.5px] font-semibold text-[#5a39e8] transition hover:bg-[#ebe6ff]"
-                  title="Paste a JSON or Base64 Setup Token from clipboard"
+                  onClick={() => {
+                    setOnboardError(null);
+                    setShowOnboardTokenBox((v) => !v);
+                  }}
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] font-medium transition focus:outline-none ${
+                    showOnboardTokenBox
+                      ? 'bg-[#6d4aff] text-white'
+                      : 'bg-[#f4f1ff] text-[#5a39e8] hover:bg-[#ebe6ff]'
+                  }`}
+                  title="Auto-fill from a Setup Token"
                 >
                   <KeyRound className="h-3 w-3" />
-                  Paste Setup Token
+                  Setup Token
                 </button>
               </div>
+              {showOnboardTokenBox && (
+                <div className="mb-1 flex items-center gap-1.5 rounded-xl border border-[#dcd4ff] bg-[#f7f4ff] p-1.5">
+                  <input
+                    type="text"
+                    autoFocus
+                    autoComplete="off"
+                    value={onboardTokenInput}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (applyOnboardingToken(val)) {
+                        setOnboardTokenInput('');
+                        setShowOnboardTokenBox(false);
+                      } else {
+                        setOnboardTokenInput(val);
+                      }
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleSubmitOnboardingToken();
+                      } else if (e.key === 'Escape') {
+                        setShowOnboardTokenBox(false);
+                        setOnboardTokenInput('');
+                      }
+                    }}
+                    placeholder="Paste setup token…"
+                    className="min-w-0 flex-1 rounded-lg border border-transparent bg-white px-2.5 py-1.5 text-[13px] text-[#222120] placeholder:text-[#9c9598] focus:border-[#6d4aff] focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleSubmitOnboardingToken()}
+                    className="shrink-0 rounded-lg bg-[#6d4aff] px-3 py-1.5 text-[12.5px] font-semibold text-white transition hover:bg-[#5a39e8]"
+                  >
+                    Apply
+                  </button>
+                </div>
+              )}
               <input
                 id="splicy-onboard-url"
                 type="text"
@@ -773,14 +817,14 @@ export function StudioView({
                   }
                 }}
                 placeholder="api.example.com"
-                className="w-full rounded-xl border border-[#e2ddd8] bg-[#faf9f7] px-3 py-2.5 text-[13px] text-[#222120] placeholder:text-[#9c9598] transition focus:border-[#6d4aff] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#6d4aff]/15"
+                className="w-full rounded-xl border border-[#e2ddd8] bg-[#faf9f7] px-3.5 py-2.5 text-[14px] text-[#222120] placeholder:text-[#9c9598] transition focus:border-[#6d4aff] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#6d4aff]/15"
               />
             </div>
 
-            <div className="flex flex-col gap-1">
+            <div className="flex flex-col gap-1.5">
               <label
                 htmlFor="splicy-onboard-key"
-                className="text-[11px] font-semibold text-[#5c5558]"
+                className="text-[13px] font-medium text-[#5c5558]"
               >
                 API Token
               </label>
@@ -798,30 +842,30 @@ export function StudioView({
                       setOnboardKey(val);
                     }
                   }}
-                  placeholder="Paste your Bearer API token"
-                  className="w-full rounded-xl border border-[#e2ddd8] bg-[#faf9f7] py-2.5 pr-9 pl-3 text-[13px] text-[#222120] placeholder:text-[#9c9598] transition focus:border-[#6d4aff] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#6d4aff]/15"
+                  placeholder="Paste API token"
+                  className="w-full rounded-xl border border-[#e2ddd8] bg-[#faf9f7] py-2.5 pr-10 pl-3.5 text-[14px] text-[#222120] placeholder:text-[#9c9598] transition focus:border-[#6d4aff] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#6d4aff]/15"
                 />
                 <button
                   type="button"
                   onClick={() => setOnboardShowKey((v) => !v)}
-                  className="absolute top-1/2 right-2.5 -translate-y-1/2 text-[#8c8488] hover:text-[#222120]"
+                  className="absolute top-1/2 right-3 -translate-y-1/2 text-[#8c8488] hover:text-[#222120]"
                   aria-label={onboardShowKey ? 'Hide API token' : 'Show API token'}
                 >
                   {onboardShowKey ? (
-                    <EyeOff className="h-3.5 w-3.5" />
+                    <EyeOff className="h-4 w-4" />
                   ) : (
-                    <Eye className="h-3.5 w-3.5" />
+                    <Eye className="h-4 w-4" />
                   )}
                 </button>
               </div>
             </div>
 
             {onboardTokenNote && (
-              <p className="text-[11px] font-medium text-[#5a39e8]">{onboardTokenNote}</p>
+              <p className="text-[12.5px] font-medium text-[#5a39e8]">{onboardTokenNote}</p>
             )}
 
             {onboardError && (
-              <div className="rounded-xl bg-[#fff0e7] px-3 py-2 text-[11.5px] font-medium text-[#7a3412]">
+              <div className="rounded-xl bg-[#fff0e7] px-3 py-2 text-[12.5px] font-medium text-[#7a3412]">
                 {onboardError}
               </div>
             )}
@@ -829,7 +873,7 @@ export function StudioView({
             <button
               type="submit"
               disabled={onboardConnecting || (!onboardBundle && (!onboardUrl.trim() || !onboardKey.trim()))}
-              className="mt-0.5 flex w-full items-center justify-center gap-2 rounded-full bg-[#222120] py-2.5 text-[13px] font-semibold text-white transition hover:bg-[#363332] disabled:cursor-not-allowed disabled:bg-[#e9e6e2] disabled:text-[#9c9598]"
+              className="mt-1 flex w-full items-center justify-center gap-2 rounded-full bg-[#222120] py-3 text-[14.5px] font-semibold text-white transition hover:bg-[#363332] disabled:cursor-not-allowed disabled:bg-[#e9e6e2] disabled:text-[#9c9598]"
             >
               {onboardConnecting ? (
                 <>
@@ -842,20 +886,13 @@ export function StudioView({
             </button>
           </form>
 
-          <div className="mt-3.5 flex items-center justify-between border-t border-[#f0ece7] pt-3 text-[11.5px]">
+          <div className="mt-3 text-center">
             <button
               type="button"
               onClick={() => setOnboardingSkipped(true)}
-              className="font-medium text-[#7c7277] transition hover:text-[#222120]"
+              className="text-[13px] font-medium text-[#8a8286] transition hover:text-[#222120]"
             >
               Skip for now
-            </button>
-            <button
-              type="button"
-              onClick={() => onOpenSettings('vid')}
-              className="font-semibold text-[#5a39e8] hover:underline"
-            >
-              Separate Vid / Pic / LLM ›
             </button>
           </div>
         </div>

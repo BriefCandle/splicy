@@ -5,7 +5,6 @@ import {
   ChevronDown,
   ChevronRight,
   ClipboardCopy,
-  ClipboardPaste,
   Clock,
   Copy,
   Download,
@@ -182,9 +181,13 @@ export function SettingsTab({
   const [showQuickKey, setShowQuickKey] = useState(false);
   const [quickBundle, setQuickBundle] = useState<ParsedMultiSetupToken | null>(null);
   const [quickTokenNote, setQuickTokenNote] = useState<string | null>(null);
+  const [showQuickTokenBox, setShowQuickTokenBox] = useState(false);
+  const [quickTokenInput, setQuickTokenInput] = useState('');
   const [quickTesting, setQuickTesting] = useState(false);
   const [quickResult, setQuickResult] = useState<TestResult | null>(null);
   const [showIndividualApis, setShowIndividualApis] = useState(false);
+  const [openSubTokenTab, setOpenSubTokenTab] = useState<ApiSubTab | null>(null);
+  const [subTokenInput, setSubTokenInput] = useState('');
   const [promptSavedNotice, setPromptSavedNotice] = useState<string | null>(null);
 
   // Vid API state
@@ -236,6 +239,7 @@ export function SettingsTab({
   );
   const [confirmClearCache, setConfirmClearCache] = useState(false);
   const [confirmClearHistory, setConfirmClearHistory] = useState(false);
+  const [confirmClearApis, setConfirmClearApis] = useState(false);
   const historyImportRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -317,19 +321,18 @@ export function SettingsTab({
     return false;
   };
 
-  const handlePasteQuickToken = async () => {
+  const handleSubmitQuickToken = (raw?: string) => {
+    const val = (raw ?? quickTokenInput).trim();
     setQuickResult(null);
-    try {
-      const text = await navigator.clipboard.readText();
-      if (!text.trim()) {
-        setQuickTokenNote('Clipboard is empty.');
-        return;
-      }
-      if (!applyQuickConnectToken(text)) {
-        setQuickTokenNote('Clipboard does not contain a valid JSON or Base64 Setup Token.');
-      }
-    } catch {
-      setQuickTokenNote('Clipboard read unavailable — paste your Setup Token directly into the URL field.');
+    if (!val) {
+      setQuickTokenNote('Paste a JSON or Base64 Setup Token first.');
+      return;
+    }
+    if (applyQuickConnectToken(val)) {
+      setQuickTokenInput('');
+      setShowQuickTokenBox(false);
+    } else {
+      setQuickTokenNote('Not a valid JSON or Base64 Setup Token.');
     }
   };
 
@@ -350,17 +353,99 @@ export function SettingsTab({
           ? [
               res.llmDetected
                 ? 'Vid, Pic, and Vision LLM configured from this endpoint.'
-                : 'Vid and Pic configured. You can optionally add a Vision LLM under Individual Endpoints below.',
+                : 'Vid and Pic configured. You can optionally add a Vision LLM under Configs below.',
             ]
           : [],
       });
       if (res.ok) {
         setQuickBundle(null);
         setQuickTokenNote(null);
+        setConfirmClearApis(false);
       }
     } finally {
       setQuickTesting(false);
     }
+  };
+
+  const hasAnySavedApi = Boolean(
+    settings.apiBaseUrl.trim() ||
+      settings.apiKey.trim() ||
+      settings.imageApiBaseUrl.trim() ||
+      settings.imageApiKey.trim() ||
+      settings.enhancer.apiKey.trim(),
+  );
+
+  const handleClearAllApis = async () => {
+    setConfirmClearApis(false);
+    const next: ExtensionSettings = {
+      ...settings,
+      apiBaseUrl: '',
+      apiKey: '',
+      imageApiBaseUrl: '',
+      imageApiKey: '',
+      enhancer: {
+        ...settings.enhancer,
+        endpointUrl: DEFAULT_ENHANCER_ENDPOINT,
+        apiKey: '',
+        model: DEFAULT_ENHANCER_MODEL,
+      },
+    };
+    await onSaveSettings(next);
+    setQuickUrl('');
+    setQuickKey('');
+    setQuickBundle(null);
+    setQuickTokenNote(null);
+    setQuickResult({
+      ok: true,
+      summary: 'Disconnected — saved endpoints and tokens cleared.',
+      details: [],
+    });
+    setVidBaseUrl('');
+    setVidApiKey('');
+    setVidTestResult(null);
+    setVidTokenFeedback(null);
+    setPicBaseUrl('');
+    setPicApiKey('');
+    setPicTestResult(null);
+    setPicTokenFeedback(null);
+    setEnhancerUrl(DEFAULT_ENHANCER_ENDPOINT);
+    setEnhancerKey('');
+    setEnhancerModel(DEFAULT_ENHANCER_MODEL);
+    setEnhancerResult(null);
+    setLlmTokenFeedback(null);
+  };
+
+  const handleClearSingleApi = async (target: ApiSubTab) => {
+    if (target === 'vid') {
+      await onSaveSettings({ ...settings, apiBaseUrl: '', apiKey: '' });
+      setVidBaseUrl('');
+      setVidApiKey('');
+      setVidTokenFeedback(null);
+      setVidTestResult({ ok: true, summary: 'Video API cleared.', details: [] });
+      return;
+    }
+    if (target === 'pic') {
+      await onSaveSettings({ ...settings, imageApiBaseUrl: '', imageApiKey: '' });
+      setPicBaseUrl('');
+      setPicApiKey('');
+      setPicTokenFeedback(null);
+      setPicTestResult({ ok: true, summary: 'Image API cleared.', details: [] });
+      return;
+    }
+    await onSaveSettings({
+      ...settings,
+      enhancer: {
+        ...settings.enhancer,
+        endpointUrl: DEFAULT_ENHANCER_ENDPOINT,
+        apiKey: '',
+        model: DEFAULT_ENHANCER_MODEL,
+      },
+    });
+    setEnhancerUrl(DEFAULT_ENHANCER_ENDPOINT);
+    setEnhancerKey('');
+    setEnhancerModel(DEFAULT_ENHANCER_MODEL);
+    setLlmTokenFeedback(null);
+    setEnhancerResult({ ok: true, summary: 'LLM API cleared.', details: [] });
   };
 
   const updateStorageSettings = (patch: Partial<StorageSettings>) => {
@@ -435,24 +520,23 @@ export function SettingsTab({
     return false;
   };
 
-  const handlePasteTokenFromClipboard = async (tab: ApiSubTab) => {
+  const handleSubmitSubToken = (tab: ApiSubTab, raw?: string) => {
     const setFeedback =
       tab === 'vid'
         ? setVidTokenFeedback
         : tab === 'pic'
           ? setPicTokenFeedback
           : setLlmTokenFeedback;
-    try {
-      const text = await navigator.clipboard.readText();
-      if (!text.trim()) {
-        setFeedback('Clipboard is empty.');
-        return;
-      }
-      if (!applySetupTokenForTab(tab, text)) {
-        setFeedback('Clipboard does not contain a valid JSON or Base64 Setup Token.');
-      }
-    } catch {
-      setFeedback('Clipboard read unavailable — paste your Setup Token directly into the URL field.');
+    const val = (raw ?? subTokenInput).trim();
+    if (!val) {
+      setFeedback('Paste a JSON or Base64 Setup Token first.');
+      return;
+    }
+    if (applySetupTokenForTab(tab, val)) {
+      setSubTokenInput('');
+      setOpenSubTokenTab(null);
+    } else {
+      setFeedback('Not a valid JSON or Base64 Setup Token.');
     }
   };
 
@@ -1010,55 +1094,68 @@ export function SettingsTab({
             className="flex flex-col gap-3.5 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
           >
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-[14.5px] font-semibold text-slate-900">
+              <div className="flex items-center gap-2 text-[15.5px] font-semibold text-slate-900">
                 <Plug className="h-4 w-4 text-indigo-600" />
                 Quick Connect
               </div>
               <button
                 type="button"
-                onClick={() => void handlePasteQuickToken()}
-                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[13.5px] font-medium text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
-                title="Paste a Base64 or JSON Setup Token from clipboard"
+                onClick={() => {
+                  setQuickTokenNote(null);
+                  setShowQuickTokenBox((v) => !v);
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-medium transition focus:outline-none ${
+                  showQuickTokenBox
+                    ? 'bg-indigo-600 text-white'
+                    : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100'
+                }`}
+                title="Auto-fill from a Setup Token"
               >
                 <KeyRound className="h-3.5 w-3.5" />
-                Paste Token
+                Setup Token
               </button>
             </div>
 
-            <p className="text-[14.5px] leading-relaxed text-slate-500">
-              Connect one endpoint for Video &amp; Image generation (and auto-detect Multimodal AI
-              if supported).
-            </p>
-
-            {/* Live Connected Status Strip */}
-            <div className="flex flex-wrap items-center gap-2">
-              {apiTabs.map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => {
-                    onSelectApiTab(tab.id);
-                    setShowIndividualApis(true);
+            {showQuickTokenBox && (
+              <div className="flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50/70 p-2">
+                <input
+                  type="text"
+                  autoFocus
+                  autoComplete="off"
+                  value={quickTokenInput}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (applyQuickConnectToken(val)) {
+                      setQuickTokenInput('');
+                      setShowQuickTokenBox(false);
+                    } else {
+                      setQuickTokenInput(val);
+                    }
                   }}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[13.5px] font-semibold transition ${
-                    tab.configured
-                      ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                      : 'border-slate-200 bg-slate-50 text-slate-500 hover:border-slate-300 hover:text-slate-700'
-                  }`}
-                  title={`Configure ${tab.label} individually`}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleSubmitQuickToken();
+                    } else if (e.key === 'Escape') {
+                      setShowQuickTokenBox(false);
+                      setQuickTokenInput('');
+                    }
+                  }}
+                  placeholder="Paste setup token…"
+                  className="min-w-0 flex-1 rounded-lg border border-indigo-200/80 bg-white px-3 py-2 text-[14px] text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => handleSubmitQuickToken()}
+                  className="shrink-0 rounded-lg bg-indigo-600 px-3.5 py-2 text-[14px] font-semibold text-white transition hover:bg-indigo-700"
                 >
-                  <span
-                    className={`h-2 w-2 rounded-full ${
-                      tab.configured ? 'bg-emerald-500' : 'bg-slate-300'
-                    }`}
-                  />
-                  {tab.label}
+                  Apply
                 </button>
-              ))}
-            </div>
+              </div>
+            )}
 
             <div className="flex flex-col gap-1.5">
-              <label className="text-[14.5px] font-medium text-slate-700" htmlFor="splicy-quick-url">
+              <label className="text-[14px] font-medium text-slate-700" htmlFor="splicy-quick-url">
                 Endpoint URL
               </label>
               <input
@@ -1079,8 +1176,8 @@ export function SettingsTab({
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label className="text-[14.5px] font-medium text-slate-700" htmlFor="splicy-quick-key">
-                API Token (Bearer)
+              <label className="text-[14px] font-medium text-slate-700" htmlFor="splicy-quick-key">
+                API Token
               </label>
               <div className="relative">
                 <input
@@ -1095,7 +1192,7 @@ export function SettingsTab({
                       setQuickKey(val);
                     }
                   }}
-                  placeholder="Paste your API token"
+                  placeholder="Paste API token"
                   className={`${INPUT_CLASS} pr-10`}
                 />
                 <button
@@ -1109,25 +1206,25 @@ export function SettingsTab({
               </div>
             </div>
 
-            {quickTokenNote && <p className="text-[14px] text-indigo-600">{quickTokenNote}</p>}
+            {quickTokenNote && <p className="text-[13.5px] text-indigo-600">{quickTokenNote}</p>}
 
             <button
               type="submit"
               disabled={quickTesting || (!quickBundle && (!quickUrl.trim() || !quickKey.trim()))}
-              className="w-full rounded-full bg-[#222120] py-2.5 text-[14px] font-semibold text-white transition hover:bg-[#3a3336] disabled:opacity-50"
+              className="w-full rounded-full bg-[#222120] py-2.5 text-[14.5px] font-semibold text-white transition hover:bg-[#3a3336] disabled:opacity-45"
             >
-              {quickTesting ? 'Connecting…' : 'Save & Connect'}
+              {quickTesting ? 'Connecting…' : 'Connect'}
             </button>
 
             {quickResult && <ResultBanner result={quickResult} />}
           </form>
 
-          {/* Collapsible Custom Configs (starts collapsed; clean non-verbose label!) */}
+          {/* Collapsible Custom Configs (starts collapsed; live dots tucked cleanly on right) */}
           <div className="rounded-2xl border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
             <button
               type="button"
               onClick={() => setShowIndividualApis((v) => !v)}
-              className="flex w-full items-center justify-between gap-2 px-4 py-3.5 text-left text-[15px] font-semibold text-slate-900 transition hover:text-slate-950"
+              className="flex w-full items-center justify-between gap-2 px-4 py-3.5 text-left text-[15px] font-semibold text-slate-900 transition hover:text-slate-950 focus:outline-none"
             >
               <span className="flex items-center gap-2">
                 {showIndividualApis ? (
@@ -1137,7 +1234,18 @@ export function SettingsTab({
                 )}
                 Configs
               </span>
-              <span className="text-[14.5px] font-normal text-slate-400">Vid · Pic · LLM</span>
+              <span className="flex items-center gap-2.5 text-[13.5px] font-medium text-slate-400">
+                {apiTabs.map((tab) => (
+                  <span key={tab.id} className="inline-flex items-center gap-1">
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        tab.configured ? 'bg-emerald-500' : 'bg-slate-300'
+                      }`}
+                    />
+                    <span className={tab.configured ? 'text-slate-600' : ''}>{tab.label}</span>
+                  </span>
+                ))}
+              </span>
             </button>
 
             {showIndividualApis && (
@@ -1185,11 +1293,19 @@ export function SettingsTab({
                       <div className="flex items-center gap-1.5">
                         <button
                           type="button"
-                          onClick={() => void handlePasteTokenFromClipboard('vid')}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-0.5 text-[13.5px] font-medium text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
+                          onClick={() => {
+                            setVidTokenFeedback(null);
+                            setSubTokenInput('');
+                            setOpenSubTokenTab((curr) => (curr === 'vid' ? null : 'vid'));
+                          }}
+                          className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[13.5px] font-medium transition ${
+                            openSubTokenTab === 'vid'
+                              ? 'border-indigo-600 bg-indigo-600 text-white'
+                              : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700'
+                          }`}
                         >
-                          <ClipboardPaste className="h-2.5 w-2.5" />
-                          Paste Token
+                          <KeyRound className="h-3 w-3" />
+                          Setup Token
                         </button>
                         {(vidBaseUrl.trim() || settings.apiBaseUrl) &&
                           (vidApiKey.trim() || settings.apiKey) && (
@@ -1205,6 +1321,44 @@ export function SettingsTab({
                           )}
                       </div>
                     </div>
+
+                    {openSubTokenTab === 'vid' && (
+                      <div className="flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50/70 p-1.5">
+                        <input
+                          type="text"
+                          autoFocus
+                          autoComplete="off"
+                          value={subTokenInput}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            if (applySetupTokenForTab('vid', val)) {
+                              setSubTokenInput('');
+                              setOpenSubTokenTab(null);
+                            } else {
+                              setSubTokenInput(val);
+                            }
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              handleSubmitSubToken('vid');
+                            } else if (e.key === 'Escape') {
+                              setOpenSubTokenTab(null);
+                              setSubTokenInput('');
+                            }
+                          }}
+                          placeholder="Paste setup token (Cmd/Ctrl+V)…"
+                          className="min-w-0 flex-1 rounded-lg border border-indigo-200/80 bg-white px-2.5 py-1.5 text-[13.5px] text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleSubmitSubToken('vid')}
+                          className="shrink-0 rounded-lg bg-indigo-600 px-3 py-1.5 text-[13.5px] font-semibold text-white hover:bg-indigo-700"
+                        >
+                          Apply
+                        </button>
+                      </div>
+                    )}
 
                     <div className="flex flex-col gap-1">
                       <label
@@ -1270,13 +1424,24 @@ export function SettingsTab({
                       <p className="text-[14px] text-indigo-600">{vidTokenFeedback}</p>
                     )}
 
-                    <button
-                      type="submit"
-                      disabled={testingVid}
-                      className="w-full rounded-full bg-[#222120] py-2 text-[14px] font-semibold text-white transition hover:bg-[#3a3336] disabled:opacity-50"
-                    >
-                      {testingVid ? 'Testing Vid API…' : 'Save & Test Vid API'}
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="submit"
+                        disabled={testingVid}
+                        className="flex-1 rounded-full bg-[#222120] py-2.5 text-[14px] font-semibold text-white transition hover:bg-[#3a3336] disabled:opacity-50"
+                      >
+                        {testingVid ? 'Testing Vid API…' : 'Save & Test Vid API'}
+                      </button>
+                      {(settings.apiBaseUrl.trim() || settings.apiKey.trim()) && (
+                        <button
+                          type="button"
+                          onClick={() => void handleClearSingleApi('vid')}
+                          className="rounded-full border border-slate-200 bg-white px-3.5 py-2.5 text-[14px] font-medium text-slate-600 transition hover:border-red-200 hover:bg-red-50 hover:text-red-700"
+                        >
+                          Clear
+                        </button>
+                      )}
+                    </div>
 
                     {vidTestResult && <ResultBanner result={vidTestResult} />}
                   </form>
@@ -1292,11 +1457,19 @@ export function SettingsTab({
                       <div className="flex items-center gap-1.5">
                         <button
                           type="button"
-                          onClick={() => void handlePasteTokenFromClipboard('pic')}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-0.5 text-[13.5px] font-medium text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
+                          onClick={() => {
+                            setPicTokenFeedback(null);
+                            setSubTokenInput('');
+                            setOpenSubTokenTab((curr) => (curr === 'pic' ? null : 'pic'));
+                          }}
+                          className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[13.5px] font-medium transition ${
+                            openSubTokenTab === 'pic'
+                              ? 'border-indigo-600 bg-indigo-600 text-white'
+                              : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700'
+                          }`}
                         >
-                          <ClipboardPaste className="h-2.5 w-2.5" />
-                          Paste Token
+                          <KeyRound className="h-3 w-3" />
+                          Setup Token
                         </button>
                         {(vidBaseUrl.trim() || settings.apiBaseUrl) &&
                           (vidApiKey.trim() || settings.apiKey) && (
@@ -1312,6 +1485,44 @@ export function SettingsTab({
                           )}
                       </div>
                     </div>
+
+                    {openSubTokenTab === 'pic' && (
+                      <div className="flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50/70 p-1.5">
+                        <input
+                          type="text"
+                          autoFocus
+                          autoComplete="off"
+                          value={subTokenInput}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            if (applySetupTokenForTab('pic', val)) {
+                              setSubTokenInput('');
+                              setOpenSubTokenTab(null);
+                            } else {
+                              setSubTokenInput(val);
+                            }
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              handleSubmitSubToken('pic');
+                            } else if (e.key === 'Escape') {
+                              setOpenSubTokenTab(null);
+                              setSubTokenInput('');
+                            }
+                          }}
+                          placeholder="Paste setup token (Cmd/Ctrl+V)…"
+                          className="min-w-0 flex-1 rounded-lg border border-indigo-200/80 bg-white px-2.5 py-1.5 text-[13.5px] text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleSubmitSubToken('pic')}
+                          className="shrink-0 rounded-lg bg-indigo-600 px-3 py-1.5 text-[13.5px] font-semibold text-white hover:bg-indigo-700"
+                        >
+                          Apply
+                        </button>
+                      </div>
+                    )}
 
                     <div className="flex flex-col gap-1">
                       <label
@@ -1377,13 +1588,24 @@ export function SettingsTab({
                       <p className="text-[14px] text-indigo-600">{picTokenFeedback}</p>
                     )}
 
-                    <button
-                      type="submit"
-                      disabled={testingPic}
-                      className="w-full rounded-full bg-[#222120] py-2 text-[14px] font-semibold text-white transition hover:bg-[#3a3336] disabled:opacity-50"
-                    >
-                      {testingPic ? 'Testing Pic API…' : 'Save & Test Pic API'}
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="submit"
+                        disabled={testingPic}
+                        className="flex-1 rounded-full bg-[#222120] py-2.5 text-[14px] font-semibold text-white transition hover:bg-[#3a3336] disabled:opacity-50"
+                      >
+                        {testingPic ? 'Testing Pic API…' : 'Save & Test Pic API'}
+                      </button>
+                      {(settings.imageApiBaseUrl.trim() || settings.imageApiKey.trim()) && (
+                        <button
+                          type="button"
+                          onClick={() => void handleClearSingleApi('pic')}
+                          className="rounded-full border border-slate-200 bg-white px-3.5 py-2.5 text-[14px] font-medium text-slate-600 transition hover:border-red-200 hover:bg-red-50 hover:text-red-700"
+                        >
+                          Clear
+                        </button>
+                      )}
+                    </div>
 
                     {picTestResult && <ResultBanner result={picTestResult} />}
                   </form>
@@ -1398,13 +1620,59 @@ export function SettingsTab({
                       </span>
                       <button
                         type="button"
-                        onClick={() => void handlePasteTokenFromClipboard('llm')}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-0.5 text-[13.5px] font-medium text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
+                        onClick={() => {
+                          setLlmTokenFeedback(null);
+                          setSubTokenInput('');
+                          setOpenSubTokenTab((curr) => (curr === 'llm' ? null : 'llm'));
+                        }}
+                        className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[13.5px] font-medium transition ${
+                          openSubTokenTab === 'llm'
+                            ? 'border-indigo-600 bg-indigo-600 text-white'
+                            : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700'
+                        }`}
                       >
-                        <ClipboardPaste className="h-2.5 w-2.5" />
-                        Paste Token
+                        <KeyRound className="h-3 w-3" />
+                        Setup Token
                       </button>
                     </div>
+
+                    {openSubTokenTab === 'llm' && (
+                      <div className="flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50/70 p-1.5">
+                        <input
+                          type="text"
+                          autoFocus
+                          autoComplete="off"
+                          value={subTokenInput}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            if (applySetupTokenForTab('llm', val)) {
+                              setSubTokenInput('');
+                              setOpenSubTokenTab(null);
+                            } else {
+                              setSubTokenInput(val);
+                            }
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              handleSubmitSubToken('llm');
+                            } else if (e.key === 'Escape') {
+                              setOpenSubTokenTab(null);
+                              setSubTokenInput('');
+                            }
+                          }}
+                          placeholder="Paste setup token (Cmd/Ctrl+V)…"
+                          className="min-w-0 flex-1 rounded-lg border border-indigo-200/80 bg-white px-2.5 py-1.5 text-[13.5px] text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleSubmitSubToken('llm')}
+                          className="shrink-0 rounded-lg bg-indigo-600 px-3 py-1.5 text-[13.5px] font-semibold text-white hover:bg-indigo-700"
+                        >
+                          Apply
+                        </button>
+                      </div>
+                    )}
 
                     <div className="flex flex-col gap-1">
                       <label
@@ -1487,14 +1755,25 @@ export function SettingsTab({
                       <p className="text-[14px] text-indigo-600">{llmTokenFeedback}</p>
                     )}
 
-                    <button
-                      type="button"
-                      disabled={testingEnhancer}
-                      onClick={() => void handleSaveAndTestEnhancer()}
-                      className="w-full rounded-full bg-[#222120] py-2.5 text-[13.5px] font-semibold text-white transition hover:bg-[#3a3336] disabled:opacity-50"
-                    >
-                      {testingEnhancer ? 'Testing LLM API…' : 'Save & Test LLM API'}
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={testingEnhancer}
+                        onClick={() => void handleSaveAndTestEnhancer()}
+                        className="flex-1 rounded-full bg-[#222120] py-2.5 text-[14px] font-semibold text-white transition hover:bg-[#3a3336] disabled:opacity-50"
+                      >
+                        {testingEnhancer ? 'Testing LLM API…' : 'Save & Test LLM API'}
+                      </button>
+                      {settings.enhancer.apiKey.trim() && (
+                        <button
+                          type="button"
+                          onClick={() => void handleClearSingleApi('llm')}
+                          className="rounded-full border border-slate-200 bg-white px-3.5 py-2.5 text-[14px] font-medium text-slate-600 transition hover:border-red-200 hover:bg-red-50 hover:text-red-700"
+                        >
+                          Clear
+                        </button>
+                      )}
+                    </div>
 
                     {enhancerResult && <ResultBanner result={enhancerResult} />}
                   </div>
@@ -1502,6 +1781,43 @@ export function SettingsTab({
               </div>
             )}
           </div>
+
+          {hasAnySavedApi && (
+            <div className="pt-1">
+              {!confirmClearApis ? (
+                <button
+                  type="button"
+                  onClick={() => setConfirmClearApis(true)}
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-white py-3 text-[14.5px] font-medium text-slate-600 transition hover:border-red-200 hover:bg-red-50 hover:text-red-700"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  Disconnect &amp; clear APIs
+                </button>
+              ) : (
+                <div className="flex flex-col gap-2.5 rounded-2xl border border-red-200 bg-red-50/90 p-3.5 text-[14px] text-red-900">
+                  <div className="font-medium">
+                    Remove all saved API URLs and tokens? Your local images and history stay untouched.
+                  </div>
+                  <div className="flex items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setConfirmClearApis(false)}
+                      className="rounded-xl border border-red-200 bg-white px-3.5 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleClearAllApis()}
+                      className="rounded-xl bg-red-600 px-3.5 py-1.5 text-[14px] font-semibold text-white hover:bg-red-700"
+                    >
+                      Clear all
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
 
