@@ -113,18 +113,18 @@ Splicy provides a Chrome Side Panel workspace to capture user-selected images fr
 |---|---|---|---|
 | Store Icon | `128×128` PNG | Ready | `store-assets/icon-store-128.png` |
 | Small Promo Tile | `440×280` 24-bit PNG (no alpha) | Ready | `store-assets/promo-small-440x280.png` |
-| Screenshots (1–5) | `1280×800` or `640×400` PNG/JPEG | Capture in Chrome | Capture 3–4 shots with `node mock-server.mjs` running |
+| Screenshots (4) | `1280×800` 24-bit PNG (no alpha) | Ready | `store-assets/screenshot-{1..4}-*.png` |
 
-### Recommended 4 Screenshots (`1280×800`)
-1. **Grab any web image:** Webpage open on left with right-click menu `"Add image to Splicy"` + Splicy Side Panel open on right showing the Media Tray.
-2. **Splice frames & generate:** Studio tab showing `1st` / `Last` frame slots populated from tray images + prompt input + `Generate` button.
-3. **Live results & Lightbox:** History tab / Video Lightbox playing a completed generated video with download & reuse controls.
-4. **BYOE Settings & Privacy:** Settings menu / API panel showing Quick Connect + separate Vid/Pic/LLM Configs + Session-only API keys & Local Storage controls.
+### Included 4 Screenshots (`1280×800`, 24-bit RGB PNG)
+1. **Grab & Splice (Studio):** `store-assets/screenshot-1-studio.png` — Right-click `"Add image to Splicy"` + Studio tray, `1st` frame slot, Multimodal prompt, and `Generate Video`.
+2. **History & Reference Cards:** `store-assets/screenshot-2-history.png` — Completed animal videos & photo with duration/storage pills, pin badge, and miniature reference cards.
+3. **Built-In Video Lightbox:** `store-assets/screenshot-3-lightbox.png` — Playing a completed video clip with Download, Pinned, and Info controls.
+4. **Spacious Multi-Plane Settings:** `store-assets/screenshot-4-settings.png` — Clean Settings menu (`API`, `Prompt Guides`, `Cache & Storage`, `Media Quality`, `Export & Backup`, `History Sync`, `Local Agent`, `Safety & Privacy`).
 
 ---
 
 ## 5. Pre-Submission Checklist
-- [ ] Enable GitHub Pages (`main` → `/docs`) on `BriefCandle/splicy` so `https://briefcandle.github.io/splicy/privacy/` is live.
-- [ ] Capture 3–4 `1280×800` screenshots in Chrome (load `dist/` unpacked).
+- [x] GitHub Pages (`main` → `/docs`) live on `BriefCandle/splicy` (`https://briefcandle.github.io/splicy/privacy/`).
+- [x] 4 `1280×800` 24-bit RGB screenshots ready in `store-assets/`.
 - [ ] Upload `splicy-cws.zip`.
-- [ ] Upload `store-assets/icon-store-128.png` and `store-assets/promo-small-440x280.png`.
+- [ ] Upload `store-assets/icon-store-128.png`, `store-assets/promo-small-440x280.png`, and `store-assets/screenshot-{1..4}-*.png`.
