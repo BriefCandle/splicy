@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Splicy — Web Pics to AI Video (BYOE Chrome Extension)</title>
+    <meta
+      name="description"
+      content="Grab any web or local pic, splice frames or references in Chrome's Side Panel, and generate AI video or images with your own API endpoint."
+    />
+    <style>
+      :root {
+        --bg: #ffffff;
+        --surface: #faf9f7;
+        --border: #ebe7e2;
+        --text: #1f1e1d;
+        --muted: #665e62;
+        --accent: #6d4aff;
+        --accent-soft: #f2eeff;
+        --warm: #ff6b35;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, Inter, sans-serif;
+        color: var(--text);
+        background: var(--bg);
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+      }
+      a {
+        color: var(--accent);
+        text-decoration: none;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+      .wrap {
+        max-width: 820px;
+        margin: 0 auto;
+        padding: 36px 24px 72px;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding-bottom: 24px;
+        border-bottom: 1px solid var(--border);
+      }
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 20px;
+        font-weight: 700;
+        color: var(--text);
+      }
+      .brand img {
+        width: 32px;
+        height: 32px;
+      }
+      nav {
+        display: flex;
+        gap: 20px;
+        font-size: 15px;
+        font-weight: 500;
+      }
+      .hero {
+        padding: 52px 0 36px;
+      }
+      .pill {
+        display: inline-block;
+        padding: 5px 12px;
+        border-radius: 999px;
+        background: var(--accent-soft);
+        color: var(--accent);
+        font-size: 13px;
+        font-weight: 600;
+        margin-bottom: 16px;
+      }
+      h1 {
+        font-size: clamp(32px, 5vw, 44px);
+        line-height: 1.15;
+        letter-spacing: -0.02em;
+        margin: 0 0 16px;
+      }
+      .lead {
+        font-size: 18px;
+        color: var(--muted);
+        max-width: 640px;
+        margin: 0 0 28px;
+      }
+      .cta-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 12px 20px;
+        border-radius: 12px;
+        font-size: 15px;
+        font-weight: 600;
+        border: 1px solid transparent;
+        transition: opacity 0.15s ease;
+      }
+      .btn:hover {
+        text-decoration: none;
+        opacity: 0.92;
+      }
+      .btn-primary {
+        background: #1f1e1d;
+        color: #ffffff;
+      }
+      .btn-secondary {
+        background: var(--surface);
+        color: var(--text);
+        border-color: var(--border);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+        gap: 16px;
+        margin: 32px 0 44px;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 20px;
+      }
+      .card h3 {
+        margin: 0 0 8px;
+        font-size: 16px;
+      }
+      .card p {
+        margin: 0;
+        font-size: 14.5px;
+        color: var(--muted);
+      }
+      section {
+        margin-top: 36px;
+      }
+      h2 {
+        font-size: 22px;
+        margin: 0 0 12px;
+      }
+      ul {
+        padding-left: 20px;
+        margin: 8px 0;
+        color: var(--muted);
+      }
+      li {
+        margin-bottom: 8px;
+      }
+      footer {
+        margin-top: 64px;
+        padding-top: 24px;
+        border-top: 1px solid var(--border);
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 14px;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <a class="brand" href="./">
+          <img src="./icon-128.png" alt="Splicy icon" />
+          <span>Splicy</span>
+        </a>
+        <nav>
+          <a href="./privacy/">Privacy Policy</a>
+          <a href="https://github.com/BriefCandle/splicy">GitHub</a>
+          <a href="https://github.com/BriefCandle/splicy/issues">Support</a>
+        </nav>
+      </header>
+
+      <main>
+        <div class="hero">
+          <span class="pill">Chrome Side Panel · Bring Your Own Endpoint (BYOE)</span>
+          <h1>Turn any web pic into AI video — with your own API.</h1>
+          <p class="lead">
+            Splicy is a lightweight, local-first Chrome extension for collecting images across tabs or from disk,
+            splicing First/Last frames or multi-reference slots, and generating AI video or images directly through any
+            compatible endpoint you configure.
+          </p>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="https://github.com/BriefCandle/splicy">View Source on GitHub</a>
+            <a class="btn btn-secondary" href="./privacy/">Read Privacy Policy</a>
+          </div>
+        </div>
+
+        <div class="grid">
+          <div class="card">
+            <h3>Grab Any Image</h3>
+            <p>
+              Right-click any image on the web, use the one-shot page picker for overlays or canvases, drag &amp; drop,
+              upload, or paste from your clipboard.
+            </p>
+          </div>
+          <div class="card">
+            <h3>Splice &amp; Generate</h3>
+            <p>
+              Switch between Video (First/Last Frame, References, or Text-to-Video) and Image generation, with optional
+              Multimodal AI prompt crafting and <code>@</code> slot mentions.
+            </p>
+          </div>
+          <div class="card">
+            <h3>Local-First Privacy</h3>
+            <p>
+              Zero broad site permissions, zero developer analytics, optional session-only API tokens, and full local
+              IndexedDB storage with folder or ZIP export.
+            </p>
+          </div>
+        </div>
+
+        <section>
+          <h2>Minimal Permissions &amp; Open Source</h2>
+          <ul>
+            <li>No <code>host_permissions</code> and no persistent content scripts — capture runs strictly on demand.</li>
+            <li>Collected images stay local in your browser until you explicitly click Generate.</li>
+            <li>Optional Local Agent Bridge (MCP) is disabled by default and binds strictly to <code>127.0.0.1</code>.</li>
+            <li>Full source code is open for inspection at <a href="https://github.com/BriefCandle/splicy">github.com/BriefCandle/splicy</a>.</li>
+          </ul>
+        </section>
+      </main>
+
+      <footer>
+        <span>Splicy — Local-first BYOE Chrome Extension</span>
+        <span>
+          <a href="./privacy/">Privacy Policy</a> ·
+          <a href="https://github.com/BriefCandle/splicy/issues">Report an Issue</a>
+        </span>
+      </footer>
+    </div>
+  </body>
+</html>

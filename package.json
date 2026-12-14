@@ -1,0 +1,31 @@
+{
+  "name": "splicy",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Splicy — Neutral Bring-Your-Own-Endpoint Chrome extension to grab web or local images and generate AI video or images.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "pack:cws": "rm -f splicy-cws.zip && vite build && (cd dist && zip -r -q ../splicy-cws.zip .)",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "mock": "node mock-server.mjs"
+  },
+  "dependencies": {
+    "lucide-react": "^0.555.0",
+    "react": "^19.2.6",
+    "react-dom": "^19.2.6"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.2.1",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "tailwindcss": "^4.2.1",
+    "typescript": "^5.9.3",
+    "vite": "^7.0.0",
+    "vitest": "^4.1.0"
+  }
+}
