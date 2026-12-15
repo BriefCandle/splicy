@@ -3,11 +3,14 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Splicy — Neutral Bring-Your-Own-Endpoint Chrome extension to grab web or local images and generate AI video or images.",
+  "description": "Splicy — Neutral Bring-Your-Own-Endpoint browser extension (Chrome & Firefox) to grab web or local images and generate AI video or images.",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:firefox": "vite build --mode firefox",
     "pack:cws": "rm -f splicy-cws.zip && vite build && (cd dist && zip -r -q ../splicy-cws.zip .)",
+    "pack:firefox": "rm -f splicy-firefox.zip && vite build --mode firefox && (cd dist-firefox && zip -r -q ../splicy-firefox.zip .)",
+    "pack:firefox:source": "rm -f splicy-firefox-source.zip && zip -r -q splicy-firefox-source.zip manifest.json manifest.firefox.json package.json package-lock.json tsconfig.json vite.config.ts sidepanel.html README.md PRIVACY.md FIREFOX_AMO.md src public bridge test -x '*.DS_Store'",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "mock": "node mock-server.mjs"

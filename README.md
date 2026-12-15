@@ -1,13 +1,13 @@
 # Splicy — Turn Any Web Image into AI Video (BYOE Extension, Manifest V3)
 
-**Splicy** is a lightweight, provider-agnostic Chrome Side Panel extension for grabbing images across browser tabs or your local computer, splicing generation roles (`First / Last Frame` for `FL2VA`, or `Ref 1–3` for `Ref2VA` and `Image`), and generating AI video or images with any Bring-Your-Own-Endpoint (BYOE) API.
+**Splicy** is a lightweight, provider-agnostic Chrome Side Panel & Firefox Sidebar extension for grabbing images across browser tabs or your local computer, splicing generation roles (`First / Last Frame` for `FL2VA`, or `Ref 1–3` for `Ref2VA` and `Image`), and generating AI video or images with any Bring-Your-Own-Endpoint (BYOE) API.
 
 ## Security & Minimal Permission Design
 
-- **Minimal permissions only:** `contextMenus`, `sidePanel`, `storage`, `activeTab`, `scripting`, `alarms`.
+- **Minimal permissions only:** `contextMenus`, `sidePanel` *(Chrome)* / `sidebar_action` *(Firefox)*, `storage`, `activeTab`, `scripting`, `alarms`.
 - **Zero install-time site warnings:** No `host_permissions`, no `optional_host_permissions`, no `nativeMessaging`, no `declarativeNetRequest`, and no persistent content scripts.
 - **Local-first privacy:** Collected Media Tray images are stored locally in IndexedDB until you click **Generate**. Browsing URLs (`tab.url`) are never transmitted to your API provider.
-- **Session-only API key option:** Optionally keep your API key in `chrome.storage.session` so it clears automatically when Chrome closes.
+- **Session-only API key option:** Optionally keep your API key in `storage.session` so it clears automatically when your browser closes.
 
 ## Optional Local Agent Bridge (MCP, Default OFF)
 
@@ -34,6 +34,7 @@ The bridge binds strictly to `127.0.0.1`, blocks browser webpage `Origin` header
 
 ## Build & Load Unpacked
 
+### Chrome
 ```bash
 npm run build
 ```
@@ -41,6 +42,15 @@ npm run build
 1. Open `chrome://extensions` in Chrome.
 2. Enable **Developer mode** (top right).
 3. Click **Load unpacked** and select `dist/`.
+
+### Firefox
+```bash
+npm run build:firefox
+```
+
+1. Open `about:debugging#/runtime/this-firefox` in Firefox (142+).
+2. Click **Load Temporary Add-on…** and select `dist-firefox/manifest.json`.
+3. To package for Mozilla Add-ons (AMO), run `npm run pack:firefox` and `npm run pack:firefox:source` (see [FIREFOX_AMO.md](FIREFOX_AMO.md)).
 
 ## Local End-to-End Test Server
 

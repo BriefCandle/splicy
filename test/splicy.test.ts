@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import {
   normalizeBaseUrl,
@@ -66,6 +68,11 @@ import {
   resolveModalityEndpoint,
 } from '../src/lib/storage';
 import { extractDroppedWebImage } from '../src/lib/image-prep';
+import {
+  configureSidebarActionBehavior,
+  openSidebarInUserGesture,
+  toggleSidebarOnActionClick,
+} from '../src/lib/sidebar';
 import { JobEventsManager } from '../src/lib/events';
 import type { CachedOutputSummary, LiveConnectionState, ProviderJob } from '../src/lib/types';
 
@@ -1278,5 +1285,78 @@ describe('Separated Vid, Pic, and LLM API helpers & multi-setup token', () => {
 
     const missingFetch = vi.fn().mockResolvedValue(new Response('Not found', { status: 404 })) as unknown as typeof fetch;
     expect(await probeOpenAiChatModel('api.example.com', 'tok_123', missingFetch)).toBeNull();
+  });
+});
+
+describe('Firefox MV3 compatibility & sidebar adapter', () => {
+  it('uses chrome.sidePanel when available and falls back to Firefox sidebarAction', async () => {
+    const setPanelBehavior = vi.fn().mockResolvedValue(undefined);
+    const chromeOpen = vi.fn().mockResolvedValue(undefined);
+    const firefoxOpen = vi.fn().mockResolvedValue(undefined);
+    const firefoxToggle = vi.fn().mockResolvedValue(undefined);
+
+    // Chrome surface
+    expect(
+      await configureSidebarActionBehavior({ sidePanel: { setPanelBehavior, open: chromeOpen } }),
+    ).toBe('sidePanel');
+    expect(setPanelBehavior).toHaveBeenCalledWith({ openPanelOnActionClick: true });
+    expect(openSidebarInUserGesture(42, { sidePanel: { open: chromeOpen } })).toBe(true);
+    expect(chromeOpen).toHaveBeenCalledWith({ windowId: 42 });
+    // Action click toggle is a no-op when Chrome sidePanel handles openPanelOnActionClick
+    expect(
+      toggleSidebarOnActionClick({
+        sidePanel: { setPanelBehavior },
+        sidebarAction: { toggle: firefoxToggle },
+      }),
+    ).toBe(false);
+    expect(firefoxToggle).not.toHaveBeenCalled();
+
+    // Firefox surface
+    expect(
+      await configureSidebarActionBehavior({
+        sidebarAction: { open: firefoxOpen, toggle: firefoxToggle },
+      }),
+    ).toBe('sidebarAction');
+    expect(openSidebarInUserGesture(42, { sidebarAction: { open: firefoxOpen } })).toBe(true);
+    expect(firefoxOpen).toHaveBeenCalledTimes(1);
+    expect(toggleSidebarOnActionClick({ sidebarAction: { toggle: firefoxToggle } })).toBe(true);
+    expect(firefoxToggle).toHaveBeenCalledTimes(1);
+  });
+
+  it('ships a valid Firefox MV3 manifest with Gecko ID and data_collection_permissions', () => {
+    const manifestPath = resolve(__dirname, '../manifest.firefox.json');
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as {
+      manifest_version: number;
+      permissions: string[];
+      optional_permissions?: string[];
+      host_permissions?: string[];
+      background?: { scripts?: string[]; service_worker?: string; type?: string };
+      sidebar_action?: { default_panel?: string; default_title?: string };
+      side_panel?: unknown;
+      browser_specific_settings?: {
+        gecko?: {
+          id?: string;
+          strict_min_version?: string;
+          data_collection_permissions?: { required?: string[] };
+        };
+      };
+    };
+
+    expect(manifest.manifest_version).toBe(3);
+    expect(manifest.permissions).not.toContain('sidePanel');
+    expect(manifest.permissions).toEqual(
+      expect.arrayContaining(['contextMenus', 'storage', 'activeTab', 'scripting', 'alarms']),
+    );
+    expect(manifest.optional_permissions).toContain('clipboardRead');
+    expect(manifest.host_permissions).toBeUndefined();
+    expect(manifest.side_panel).toBeUndefined();
+    expect(manifest.sidebar_action?.default_panel).toBe('sidepanel.html');
+    expect(manifest.background?.scripts).toEqual(['background.js']);
+    expect(manifest.background?.service_worker).toBeUndefined();
+    expect(manifest.browser_specific_settings?.gecko?.id).toBe('splicy@briefcandle.github.io');
+    expect(manifest.browser_specific_settings?.gecko?.strict_min_version).toBe('142.0');
+    expect(manifest.browser_specific_settings?.gecko?.data_collection_permissions?.required).toEqual([
+      'none',
+    ]);
   });
 });

@@ -49,6 +49,7 @@ import {
   testVisionEnhancer,
 } from '../../lib/enhancer';
 import { supportsDirectoryExport } from '../../lib/exporter';
+import { detectBrowserName } from '../../lib/sidebar';
 import {
   clampBridgePort,
   generateBridgeToken,
@@ -791,12 +792,13 @@ export function SettingsTab({
     }`;
 
   const PUBLIC_REPO_URL = 'https://github.com/BriefCandle/splicy';
+  const browserName = detectBrowserName();
   const extensionId =
     typeof chrome !== 'undefined' && typeof chrome.runtime?.id === 'string' && chrome.runtime.id
       ? chrome.runtime.id
       : '<splicy-extension-id>';
 
-  const SECURITY_AUDIT_PROMPT = `Before I enable Splicy’s Local Agent Bridge, locate and audit (a) the Splicy source repository (${PUBLIC_REPO_URL}, including bridge/splicy-mcp.mjs) and (b) the installed Splicy Chrome extension (manifest.json, background.js, and bundled assets in Chrome's local Extensions/${extensionId}/ folder, or my local Splicy source folder if loaded unpacked). Check for vulnerabilities: (1) loopback-only 127.0.0.1 binding & browser Origin/CSWSH protection, (2) pairing token auth & timing-safe comparison, (3) zero API-key or token leakage, (4) no arbitrary code execution or webpage control, (5) Stage-only mode blocking billable submits, and (6) file path & payload size limits. Report any risks clearly.`;
+  const SECURITY_AUDIT_PROMPT = `Before I enable Splicy’s Local Agent Bridge, locate and audit (a) the Splicy source repository (${PUBLIC_REPO_URL}, including bridge/splicy-mcp.mjs) and (b) the installed Splicy ${browserName} extension (manifest.json, background.js, and bundled assets in ${browserName}'s local extension folder for ${extensionId}, or my local Splicy source folder if loaded unpacked). Check for vulnerabilities: (1) loopback-only 127.0.0.1 binding & browser Origin/CSWSH protection, (2) pairing token auth & timing-safe comparison, (3) zero API-key or token leakage, (4) no arbitrary code execution or webpage control, (5) Stage-only mode blocking billable submits, and (6) file path & payload size limits. Report any risks clearly.`;
 
   const buildAgentSetupInstructions = (portNum: number, tokenVal: string) => {
     const cleanPort = clampBridgePort(portNum);
@@ -804,9 +806,9 @@ export function SettingsTab({
     const mcpJson = buildMcpConfigJson(cleanPort, cleanToken, false);
     const runCmd = buildTerminalTestCommand(cleanPort, cleanToken, false);
     return [
-      `**Security check first (recommended):** Feel free to audit Splicy's source (${PUBLIC_REPO_URL}, including \`bridge/splicy-mcp.mjs\`) and the installed Splicy Chrome extension (\`Extensions/${extensionId}/\` or local source folder: \`manifest.json\`, \`background.js\`, and assets) for vulnerabilities before connecting.`,
+      `**Security check first (recommended):** Feel free to audit Splicy's source (${PUBLIC_REPO_URL}, including \`bridge/splicy-mcp.mjs\`) and the installed Splicy ${browserName} extension (ID \`${extensionId}\` or local source folder: \`manifest.json\`, \`background.js\`, and assets) for vulnerabilities before connecting.`,
       '',
-      'Connect to my local Splicy Chrome extension via MCP:',
+      `Connect to my local Splicy ${browserName} extension via MCP:`,
       '',
       `1. Get \`bridge/splicy-mcp.mjs\` from ${PUBLIC_REPO_URL} (requires Node.js 20+).`,
       '2. Add this MCP server to Antigravity, Codex, or Claude Code (replace `/path/to/splicy/bridge/splicy-mcp.mjs` with the actual path; on macOS Homebrew use `"/opt/homebrew/bin/node"` if `"node"` is not on GUI PATH):',
@@ -815,7 +817,7 @@ export function SettingsTab({
       mcpJson,
       '```',
       '',
-      '3. Reload MCP servers in your agent, keep Chrome running, then call `splicy_status` to confirm the connection.',
+      `3. Reload MCP servers in your agent, keep ${browserName} running, then call \`splicy_status\` to confirm the connection.`,
       '',
       'Optional — quick terminal / script daemon test:',
       '```bash',
@@ -2048,8 +2050,8 @@ export function SettingsTab({
 
             <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50 px-2.5 py-2 text-[13.5px] text-slate-500">
               <span>
-                Browser cache lives in this Chrome profile only. Export important videos to disk to
-                keep permanently.
+                Browser cache lives in this {browserName} profile only. Export important videos to
+                disk to keep permanently.
               </span>
               {storageUsage?.isPersisted ? (
                 <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700 ring-1 ring-emerald-200">
@@ -2061,7 +2063,7 @@ export function SettingsTab({
                   type="button"
                   onClick={() => void onRequestPersistentStorage()}
                   className="shrink-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-medium text-slate-700 shadow-2xs hover:border-indigo-300 hover:text-indigo-700"
-                  title="Ask Chrome not to auto-evict Splicy data under disk pressure"
+                  title={`Ask ${browserName} not to auto-evict Splicy data under disk pressure`}
                 >
                   Protect
                 </button>
@@ -2486,7 +2488,7 @@ export function SettingsTab({
               <span>
                 <strong className="font-semibold text-slate-900">Session-only API tokens</strong>
                 <span className="mt-0.5 block text-[13.5px] leading-relaxed text-slate-500">
-                  Keep API tokens in memory only; cleared automatically when Chrome closes.
+                  Keep API tokens in memory only; cleared automatically when {browserName} closes.
                 </span>
               </span>
             </label>
@@ -2802,8 +2804,10 @@ export function SettingsTab({
             </div>
             <ol className="mt-2.5 space-y-2 text-[13.5px] leading-relaxed text-slate-700">
               <li>
-                <span className="font-semibold text-slate-900">1. Keep Chrome running</span> with
-                the bridge enabled.
+                <span className="font-semibold text-slate-900">
+                  1. Keep {browserName} running
+                </span>{' '}
+                with the bridge enabled.
               </li>
               <li>
                 <span className="font-semibold text-slate-900">2. Connect your agent:</span> paste

@@ -1616,7 +1616,7 @@ export function App() {
     const sizeText = summary ? formatBytes(summary.bytes) : 'cached file';
     requestDeleteConfirm({
       title: `Free ${sizeText}?`,
-      message: 'Removes the cached media file from Chrome storage; prompt and history entry stay.',
+      message: 'Removes the cached media file from browser storage; prompt and history entry stay.',
       confirmLabel: 'Free Space',
       bulk: false,
       onConfirm: async () => {

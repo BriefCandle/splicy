@@ -109,15 +109,18 @@ declare namespace chrome {
   }
 
   namespace action {
-    function setBadgeText(details: { text: string }): Promise<void>;
-    function setBadgeBackgroundColor(details: { color: string }): Promise<void>;
+    function setBadgeText(details: { text: string }): Promise<void> | void;
+    function setBadgeBackgroundColor(details: { color: string }): Promise<void> | void;
+    const onClicked: {
+      addListener(callback: (tab: tabs.Tab) => void): void;
+    };
   }
 
   namespace alarms {
     interface Alarm {
       name: string;
     }
-    function create(name: string, alarmInfo: { delayInMinutes?: number; periodInMinutes?: number }): Promise<void>;
+    function create(name: string, alarmInfo: { delayInMinutes?: number; periodInMinutes?: number }): Promise<void> | void;
     function clear(name: string): Promise<boolean>;
     const onAlarm: {
       addListener(callback: (alarm: Alarm) => void): void;
@@ -131,5 +134,13 @@ declare namespace chrome {
     }
     function contains(permissions: Permissions): Promise<boolean>;
     function request(permissions: Permissions): Promise<boolean>;
+  }
+}
+
+declare namespace browser {
+  namespace sidebarAction {
+    function open(): Promise<void> | void;
+    function close(): Promise<void> | void;
+    function toggle(): Promise<void> | void;
   }
 }

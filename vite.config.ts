@@ -4,13 +4,13 @@ import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
-function copyExtensionAssets(): Plugin {
+function copyExtensionAssets(outDirName: string, manifestFile: string): Plugin {
   return {
     name: 'splicy-copy-manifest',
     closeBundle() {
-      const distDir = resolve(__dirname, 'dist');
+      const distDir = resolve(__dirname, outDirName);
       mkdirSync(distDir, { recursive: true });
-      copyFileSync(resolve(__dirname, 'manifest.json'), resolve(distDir, 'manifest.json'));
+      copyFileSync(resolve(__dirname, manifestFile), resolve(distDir, 'manifest.json'));
 
       const iconsSrc = resolve(__dirname, 'public/icons');
       const iconsDst = resolve(distDir, 'icons');
@@ -24,24 +24,30 @@ function copyExtensionAssets(): Plugin {
   };
 }
 
-export default defineConfig({
-  base: './',
-  plugins: [react(), tailwindcss(), copyExtensionAssets()],
-  build: {
-    outDir: 'dist',
-    emptyOutDir: true,
-    sourcemap: false,
-    rollupOptions: {
-      input: {
-        sidepanel: resolve(__dirname, 'sidepanel.html'),
-        background: resolve(__dirname, 'src/background.ts'),
-      },
-      output: {
-        entryFileNames: (chunkInfo) =>
-          chunkInfo.name === 'background' ? 'background.js' : 'assets/[name]-[hash].js',
-        chunkFileNames: 'assets/[name]-[hash].js',
-        assetFileNames: 'assets/[name]-[hash][extname]',
+export default defineConfig(({ mode }) => {
+  const isFirefox = mode === 'firefox' || process.env.SPLICY_BROWSER === 'firefox';
+  const outDir = isFirefox ? 'dist-firefox' : 'dist';
+  const manifestFile = isFirefox ? 'manifest.firefox.json' : 'manifest.json';
+
+  return {
+    base: './',
+    plugins: [react(), tailwindcss(), copyExtensionAssets(outDir, manifestFile)],
+    build: {
+      outDir,
+      emptyOutDir: true,
+      sourcemap: false,
+      rollupOptions: {
+        input: {
+          sidepanel: resolve(__dirname, 'sidepanel.html'),
+          background: resolve(__dirname, 'src/background.ts'),
+        },
+        output: {
+          entryFileNames: (chunkInfo) =>
+            chunkInfo.name === 'background' ? 'background.js' : 'assets/[name]-[hash].js',
+          chunkFileNames: 'assets/[name]-[hash].js',
+          assetFileNames: 'assets/[name]-[hash][extname]',
+        },
       },
     },
-  },
+  };
 });

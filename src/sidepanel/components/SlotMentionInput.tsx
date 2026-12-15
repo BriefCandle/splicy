@@ -163,9 +163,9 @@ export function SlotMentionInput({
         if (!key) continue;
         const opt = slotMap.get(key);
         const replacement = createChipElement(key, opt);
-        if (chip.innerHTML !== replacement.innerHTML || chip.className !== replacement.className) {
+        if (!chip.isEqualNode(replacement)) {
           chip.className = replacement.className;
-          chip.innerHTML = replacement.innerHTML;
+          chip.replaceChildren(...Array.from(replacement.childNodes));
         }
       }
       return;

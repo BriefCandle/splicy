@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Privacy Policy — Splicy Chrome Extension</title>
+    <title>Privacy Policy — Splicy Browser Extension</title>
     <meta
       name="description"
-      content="Privacy Policy for the Splicy Chrome Extension — local-first, Bring-Your-Own-Endpoint AI video and image studio with zero developer data collection."
+      content="Privacy Policy for the Splicy Browser Extension (Chrome & Firefox) — local-first, Bring-Your-Own-Endpoint AI video and image studio with zero developer data collection."
     />
     <style>
       :root {
@@ -125,13 +125,14 @@
       </header>
 
       <main>
-        <h1>Privacy Policy — Splicy Chrome Extension</h1>
+        <h1>Privacy Policy — Splicy Browser Extension</h1>
         <p class="meta"><strong>Effective Date:</strong> December 14, 2026</p>
 
         <p>
-          Splicy ("the Extension") is a local-first, Bring-Your-Own-Endpoint (BYOE) browser extension that lets you
-          collect images from webpages or your local device, assign generation roles in a Chrome Side Panel, and submit
-          video or image generation jobs to an API endpoint that <strong>you</strong> configure.
+          Splicy ("the Extension") is a local-first, Bring-Your-Own-Endpoint (BYOE) browser extension for Chrome and
+          Firefox that lets you collect images from webpages or your local device, assign generation roles in a browser
+          Side Panel / Sidebar, and submit video or image generation jobs to an API endpoint that <strong>you</strong>
+          configure.
         </p>
 
         <div class="callout">
@@ -149,12 +150,12 @@
         <p>All extension state stays locally inside your browser profile until you delete it or uninstall Splicy:</p>
         <ul>
           <li><strong>Media Tray images &amp; cached outputs:</strong> Stored locally in your browser's <code>IndexedDB</code> (<code>splicy-media-db</code>).</li>
-          <li><strong>Settings, drafts, and job metadata:</strong> Stored locally in <code>chrome.storage.local</code>.</li>
+          <li><strong>Settings, drafts, and job metadata:</strong> Stored locally in extension <code>storage.local</code>.</li>
           <li>
             <strong>API keys (Video, Image, and optional Vision LLM):</strong> Stored locally in
-            <code>chrome.storage.local</code>, or — when you enable <strong>Session-only API keys</strong> in
-            <strong>Settings → Safety &amp; Privacy</strong> — stored in <code>chrome.storage.session</code> so keys
-            are cleared automatically when Chrome closes.
+            <code>storage.local</code>, or — when you enable <strong>Session-only API keys</strong> in
+            <strong>Settings → Safety &amp; Privacy</strong> — stored in <code>storage.session</code> so keys
+            are cleared automatically when your browser closes.
           </li>
         </ul>
 
@@ -185,11 +186,11 @@
         </ul>
         <p>Any data sent to your chosen third-party or self-hosted API provider is governed by that provider's own privacy policy.</p>
 
-        <h2>4. Chrome Permissions Usage</h2>
+        <h2>4. Browser Permissions Usage</h2>
         <p>Splicy requests only minimal Manifest V3 permissions and <strong>no broad <code>host_permissions</code></strong>:</p>
         <ul>
           <li><code>contextMenus</code>: Adds right-click options to send an image or pick an image on the current page.</li>
-          <li><code>sidePanel</code>: Displays the Splicy workspace alongside your browser tabs.</li>
+          <li><code>sidePanel</code> <em>(Chrome)</em> / <code>sidebar_action</code> <em>(Firefox)</em>: Displays the Splicy workspace alongside your browser tabs.</li>
           <li><code>storage</code>: Saves your settings, drafts, and local job metadata in your browser.</li>
           <li><code>activeTab</code> &amp; <code>scripting</code>: Runs an on-demand image capture helper <strong>only</strong> after you click a Splicy right-click menu item on the current tab (no persistent content scripts).</li>
           <li><code>alarms</code>: Keeps the opt-in Local Agent Bridge alive when explicitly enabled.</li>
@@ -200,14 +201,14 @@
         <p>
           You can clear cached outputs, delete individual tray images, clear local job history, or switch to
           session-only API key storage at any time inside <strong>Splicy → Settings</strong>. Uninstalling Splicy
-          removes all locally stored extension data from Chrome.
+          removes all locally stored extension data from your browser.
         </p>
 
         <h2>6. Contact</h2>
         <p>
           For privacy questions or security reports, open an issue at
           <a href="https://github.com/BriefCandle/splicy/issues">github.com/BriefCandle/splicy/issues</a> or use the
-          support link listed on Splicy's Chrome Web Store page.
+          support link listed on Splicy's Chrome Web Store or Firefox Add-ons page.
         </p>
       </main>
 

@@ -3,6 +3,11 @@ import { createDefaultAgentCommandDeps } from './lib/agent-commands';
 import { resolveImageNormalizeOptions } from './lib/cache-policy';
 import { saveTrayItem } from './lib/db';
 import { cropDataUrlToBlob, deriveImageLabel, normalizeImageBlob } from './lib/image-prep';
+import {
+  configureSidebarActionBehavior,
+  openSidebarInUserGesture,
+  toggleSidebarOnActionClick,
+} from './lib/sidebar';
 import { loadSettings } from './lib/storage';
 import type {
   AgentBridgeRuntimeState,
@@ -35,9 +40,11 @@ async function syncAgentBridgeFromSettings(): Promise<void> {
     agentBridge.configure(settings.agentBridge);
     if (typeof chrome !== 'undefined' && chrome.alarms) {
       if (settings.agentBridge.enabled && settings.agentBridge.token.trim()) {
-        await chrome.alarms.create(ALARM_AGENT_BRIDGE, { periodInMinutes: 0.5 }).catch(() => {});
+        await Promise.resolve(
+          chrome.alarms.create(ALARM_AGENT_BRIDGE, { periodInMinutes: 0.5 }),
+        ).catch(() => {});
       } else {
-        await chrome.alarms.clear(ALARM_AGENT_BRIDGE).catch(() => {});
+        await Promise.resolve(chrome.alarms.clear(ALARM_AGENT_BRIDGE)).catch(() => {});
       }
     }
   } catch {
@@ -46,7 +53,7 @@ async function syncAgentBridgeFromSettings(): Promise<void> {
 }
 
 async function setupContextMenus(): Promise<void> {
-  await chrome.contextMenus.removeAll();
+  await Promise.resolve(chrome.contextMenus.removeAll()).catch(() => {});
   // Single clean option on any <img>: add straight into Splicy's cross-tab media tray
   chrome.contextMenus.create({
     id: MENU_ADD_IMAGE,
@@ -63,15 +70,21 @@ async function setupContextMenus(): Promise<void> {
 
 chrome.runtime.onInstalled.addListener(() => {
   void setupContextMenus();
-  void chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
+  void configureSidebarActionBehavior();
   void syncAgentBridgeFromSettings();
 });
 
 chrome.runtime.onStartup.addListener(() => {
   void setupContextMenus();
-  void chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
+  void configureSidebarActionBehavior();
   void syncAgentBridgeFromSettings();
 });
+
+if (typeof chrome !== 'undefined' && chrome.action?.onClicked) {
+  chrome.action.onClicked.addListener(() => {
+    toggleSidebarOnActionClick();
+  });
+}
 
 if (typeof chrome !== 'undefined' && chrome.alarms?.onAlarm) {
   chrome.alarms.onAlarm.addListener((alarm) => {
@@ -96,9 +109,13 @@ if (typeof chrome !== 'undefined' && chrome.storage?.onChanged) {
 void syncAgentBridgeFromSettings();
 
 function broadcastMessage(msg: SplicyRuntimeMessage): void {
-  void chrome.runtime.sendMessage(msg).catch(() => {
-    // Side panel may still be opening; IndexedDB already holds the saved item
-  });
+  try {
+    void Promise.resolve(chrome.runtime.sendMessage(msg)).catch(() => {
+      // Side panel / sidebar may still be opening; IndexedDB already holds the saved item
+    });
+  } catch {
+    // Ignore when no extension receiver is listening yet
+  }
 }
 
 async function storeCapturedBlob(
@@ -335,12 +352,18 @@ async function launchOneShotPagePicker(tabId: number): Promise<void> {
         // Wait one frame so overlay disappears completely before captureVisibleTab fires
         requestAnimationFrame(() => {
           requestAnimationFrame(() => {
-            void chrome.runtime.sendMessage({
-              type: 'PICKER_CAPTURE_RECT',
-              rect: { x, y, width, height, dpr: window.devicePixelRatio || 1 },
-              srcUrl,
-              label,
-            });
+            try {
+              void Promise.resolve(
+                chrome.runtime.sendMessage({
+                  type: 'PICKER_CAPTURE_RECT',
+                  rect: { x, y, width, height, dpr: window.devicePixelRatio || 1 },
+                  srcUrl,
+                  label,
+                }),
+              ).catch(() => {});
+            } catch {
+              // ignore
+            }
           });
         });
       };
@@ -401,10 +424,8 @@ async function captureImageFromContextClick(
 }
 
 chrome.contextMenus.onClicked.addListener((info, tab) => {
-  // Open Side Panel synchronously inside the user gesture before any await
-  if (tab?.windowId !== undefined) {
-    void chrome.sidePanel.open({ windowId: tab.windowId }).catch(() => {});
-  }
+  // Open Side Panel / Firefox Sidebar synchronously inside the user gesture before any await
+  openSidebarInUserGesture(tab?.windowId);
 
   if (info.menuItemId === MENU_ADD_IMAGE && info.srcUrl) {
     void captureImageFromContextClick(info.srcUrl, tab).catch((err) => {
@@ -490,9 +511,9 @@ chrome.runtime.onMessage.addListener((rawMessage, sender, sendResponse) => {
 
   if (msg.type === 'ACTIVE_JOBS_COUNT') {
     const text = msg.count > 0 ? String(msg.count) : '';
-    void chrome.action.setBadgeText({ text }).catch(() => {});
+    void Promise.resolve(chrome.action.setBadgeText({ text })).catch(() => {});
     if (msg.count > 0) {
-      void chrome.action.setBadgeBackgroundColor({ color: '#6366f1' }).catch(() => {});
+      void Promise.resolve(chrome.action.setBadgeBackgroundColor({ color: '#6366f1' })).catch(() => {});
     }
     return;
   }

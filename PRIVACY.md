@@ -1,8 +1,8 @@
-# Privacy Policy — Splicy Chrome Extension
+# Privacy Policy — Splicy Browser Extension
 
 **Effective Date:** December 14, 2026
 
-Splicy ("the Extension") is a local-first, Bring-Your-Own-Endpoint (BYOE) browser extension that lets you collect images from webpages or your local device, assign generation roles in a Chrome Side Panel, and submit video or image generation jobs to an API endpoint that **you** configure.
+Splicy ("the Extension") is a local-first, Bring-Your-Own-Endpoint (BYOE) browser extension for Chrome and Firefox that lets you collect images from webpages or your local device, assign generation roles in a browser Side Panel / Sidebar, and submit video or image generation jobs to an API endpoint that **you** configure.
 
 ## 1. Developer Data Collection
 **Splicy's developer does not collect, track, sell, or receive any of your personal data, browsing history, images, prompts, outputs, or API keys.**
@@ -12,8 +12,8 @@ Splicy ("the Extension") is a local-first, Bring-Your-Own-Endpoint (BYOE) browse
 ## 2. Data Stored Locally on Your Device
 All extension state stays locally inside your browser profile until you delete it or uninstall Splicy:
 - **Media Tray images & cached outputs:** Stored locally in your browser's `IndexedDB` (`splicy-media-db`).
-- **Settings, drafts, and job metadata:** Stored locally in `chrome.storage.local`.
-- **API keys (Video, Image, and optional Vision LLM):** Stored locally in `chrome.storage.local`, or — when you enable **Session-only API keys** in **Settings → Safety & Privacy** — stored in `chrome.storage.session` so keys are cleared automatically when Chrome closes.
+- **Settings, drafts, and job metadata:** Stored locally in extension local storage (`storage.local`).
+- **API keys (Video, Image, and optional Vision LLM):** Stored locally in `storage.local`, or — when you enable **Session-only API keys** in **Settings → Safety & Privacy** — stored in `storage.session` so keys are cleared automatically when your browser closes.
 
 ## 3. Data Sent to User-Configured Endpoints
 Splicy sends network requests **only** when you explicitly configure an endpoint and trigger an action (such as testing a connection, enhancing a prompt, or clicking **Generate**):
@@ -23,17 +23,17 @@ Splicy sends network requests **only** when you explicitly configure an endpoint
 
 Any data sent to your chosen third-party or self-hosted API provider is governed by that provider's own privacy policy.
 
-## 4. Chrome Permissions Usage
+## 4. Browser Permissions Usage
 Splicy requests only minimal Manifest V3 permissions and **no broad `host_permissions`**:
 - `contextMenus`: Adds right-click options to send an image or pick an image on the current page.
-- `sidePanel`: Displays the Splicy workspace alongside your browser tabs.
+- `sidePanel` *(Chrome)* / `sidebar_action` *(Firefox)*: Displays the Splicy workspace alongside your browser tabs.
 - `storage`: Saves your settings, drafts, and local job metadata in your browser.
 - `activeTab` & `scripting`: Runs an on-demand image capture helper **only** after you click a Splicy right-click menu item on the current tab (no persistent content scripts).
 - `alarms`: Keeps the opt-in Local Agent Bridge alive when explicitly enabled.
 - `clipboardRead` *(optional, requested only on demand)*: Allows one-click clipboard image paste when you choose to grant it.
 
 ## 5. Your Controls & Data Deletion
-You can clear cached outputs, delete individual tray images, clear local job history, or switch to session-only API key storage at any time inside **Splicy → Settings**. Uninstalling Splicy removes all locally stored extension data from Chrome.
+You can clear cached outputs, delete individual tray images, clear local job history, or switch to session-only API key storage at any time inside **Splicy → Settings**. Uninstalling Splicy removes all locally stored extension data from your browser.
 
 ## 6. Contact
-For privacy questions or security reports, contact the publisher via the support link listed on Splicy's Chrome Web Store page.
+For privacy questions or security reports, contact the publisher via the support link listed on Splicy's Chrome Web Store or Firefox Add-ons page.
